@@ -1,6 +1,6 @@
 <div align="center">
 
-![Zelda Navi's Quest Android Banner](docs/images/banner.jpg)
+![Zelda Navi's Quest Android Cover](docs/images/cover.jpg)
 
 <img src="docs/images/divider.svg" width="720" alt="">
 
@@ -41,12 +41,10 @@ C++ powers the complete original game including the engine renderer audio scenes
 ## Screenshots
 
 <div align="center">
-<img src="docs/images/screenshot-title.png" width="440" alt="Title artwork from the game">
-<img src="docs/images/screenshot-ending.png" width="440" alt="Ending artwork from the game">
+<img src="docs/images/gameplay-beach.jpg" width="460" alt="Gameplay on the beach with touch controls">
+<img src="docs/images/gameplay-dungeon.jpg" width="460" alt="Gameplay inside a dungeon room">
 <br>
-<img src="docs/images/screenshot-intro-castle.png" width="300" alt="Intro cutscene at the castle">
-<img src="docs/images/screenshot-intro-tavern.png" width="300" alt="Intro cutscene in the tavern">
-<img src="docs/images/screenshot-intro-beach.png" width="300" alt="Intro cutscene on the beach">
+<img src="docs/images/gameplay-field.jpg" width="460" alt="Gameplay exploring the green field">
 </div>
 
 ## Features
