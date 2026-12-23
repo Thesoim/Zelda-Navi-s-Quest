@@ -1,0 +1,877 @@
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/config/Action.h app/src/main/cpp/game/config/Action.h
+--- reference/upstream-src-pristine/config/Action.h	2026-12-19 09:42:27.022188619 +0000
++++ app/src/main/cpp/game/config/Action.h	2026-12-19 16:59:03.268770273 +0000
+@@ -12,11 +12,7 @@
+ #define __ACTION_H__
+ 
+ enum ActionType {UP, DOWN, LEFT, RIGHT, PUSH_UP, PUSH_DOWN, PUSH_LEFT, PUSH_RIGHT, RUN, HIT, HIT2, LOAD, LOAD2, ACTION, ENTER, CARRY, TALK, NAVI,
+-#ifdef __vita__
+     TROC_ITEMS, DISPLAY_MAP, MAP_1, MAP_2, MAP_3, MAP_4, MAP_5, MAP_6, MAP_7, MAP_8, MAP_9, QUIT_GAME, ULTI, AIDE, ONI, MENU_ITEMS, NB_ACTIONS};
+-#else
+-    TROC_ITEMS, DISPLAY_MAP, MAP_1, MAP_2, MAP_3, MAP_4, MAP_5, MAP_6, MAP_7, MAP_8, MAP_9, QUIT_GAME, ULTI, AIDE, ONI, NB_ACTIONS};
+-#endif
+ 
+ class Action {
+     public :
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/config/ConfigurationManager.cpp app/src/main/cpp/game/config/ConfigurationManager.cpp
+--- reference/upstream-src-pristine/config/ConfigurationManager.cpp	2026-12-19 09:42:27.022167597 +0000
++++ app/src/main/cpp/game/config/ConfigurationManager.cpp	2026-12-19 16:59:03.270379119 +0000
+@@ -3,6 +3,7 @@
+ #include "../engine/audio/AudioManager.h"
+ #include "../engine/texts/TextManager.h"
+ #include "KeyBinder.h"
++#include "Port.h"
+ 
+ #ifdef __vita__
+ #include <psp2/io/stat.h>
+@@ -36,8 +37,9 @@
+         f.read((char *)&lang,sizeof(int));
+         f.read((char *)&skin,sizeof(int));
+         f.close();
+-#ifdef __vita__
+     } else {
++        lang = Port::gameLanguageForPhone();   /* first launch: phone language (French / English) */
++#ifdef __vita__
+         SceAppUtilInitParam init;
+         SceAppUtilBootParam boot;
+         memset(&init, 0, sizeof(SceAppUtilInitParam));
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/config/KeyBinder.cpp app/src/main/cpp/game/config/KeyBinder.cpp
+--- reference/upstream-src-pristine/config/KeyBinder.cpp	2026-12-19 09:42:27.022196077 +0000
++++ app/src/main/cpp/game/config/KeyBinder.cpp	2026-12-19 16:59:03.269176433 +0000
+@@ -37,9 +37,7 @@
+     binding[MAP_8] = k8;
+     binding[MAP_9] = k9;
+ 
+-#ifdef __vita__
+     binding[MENU_ITEMS] = kG;
+-#endif
+ 
+     binding[ENTER] = kReturn;
+     binding[QUIT_GAME] = kEscape;
+@@ -93,9 +91,7 @@
+     action.setAction(MAP_8, event->isPushed(binding[MAP_8]));
+     action.setAction(MAP_9, event->isPushed(binding[MAP_9]));
+ 
+-#ifdef __vita__
+     action.setAction(MENU_ITEMS, event->isPushed(binding[MENU_ITEMS]));
+-#endif
+ 
+     action.setAction(AIDE, event->isPushed(binding[AIDE]));
+ 
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/engine/common/Common.h app/src/main/cpp/game/engine/common/Common.h
+--- reference/upstream-src-pristine/engine/common/Common.h	2026-12-19 09:42:27.022325344 +0000
++++ app/src/main/cpp/game/engine/common/Common.h	2026-12-20 13:39:54.799269319 +0000
+@@ -24,6 +24,14 @@
+ #include <iostream>
+ #include <fstream>
+ 
++// Android port: the original code uses sqrt/cos/sin/abs... unqualified and used to get <math.h> through
++// SDL_gfx's headers (SDL_rotozoom.h); include them explicitly.
++#include <cmath>
++#include <math.h>
++#include <cstdlib>
++#include <cstring>
++#include <cstdio>
++
+ #ifdef __vita__
+ #include <psp2/kernel/clib.h>
+ #define printf sceClibPrintf
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/engine/window/Event.cpp app/src/main/cpp/game/engine/window/Event.cpp
+--- reference/upstream-src-pristine/engine/window/Event.cpp	2026-12-19 09:42:27.023175807 +0000
++++ app/src/main/cpp/game/engine/window/Event.cpp	2026-12-19 16:58:52.314350667 +0000
+@@ -10,76 +10,85 @@
+ Event::~Event() {
+ }
+ 
+-void Event::update(Uint8* keys) {
++void Event::update(const Uint8* kb, const bool* virt) {
+     for (int i = 0; i < NB_KEYS; i++) {
+         past[i] = current[i];
+         current[i] = false;
+     }
+ 
+-    current[kUp] = keys[SDLK_UP];
+-    current[kDown] = keys[SDLK_DOWN];
+-    current[kLeft] = keys[SDLK_LEFT];
+-    current[kRight] = keys[SDLK_RIGHT];
+-
+-    current[kA] = keys[SDLK_a];
+-    current[kB] = keys[SDLK_b];
+-    current[kC] = keys[SDLK_c];
+-    current[kD] = keys[SDLK_d];
+-    current[kE] = keys[SDLK_e];
+-    current[kF] = keys[SDLK_f];
+-    current[kG] = keys[SDLK_g];
+-    current[kH] = keys[SDLK_h];
+-    current[kI] = keys[SDLK_i];
+-    current[kJ] = keys[SDLK_j];
+-    current[kK] = keys[SDLK_k];
+-    current[kL] = keys[SDLK_l];
+-    current[kM] = keys[SDLK_m];
+-    current[kN] = keys[SDLK_n];
+-    current[kO] = keys[SDLK_o];
+-    current[kP] = keys[SDLK_p];
+-    current[kQ] = keys[SDLK_q];
+-    current[kR] = keys[SDLK_r];
+-    current[kS] = keys[SDLK_s];
+-    current[kT] = keys[SDLK_t];
+-    current[kU] = keys[SDLK_u];
+-    current[kV] = keys[SDLK_v];
+-    current[kW] = keys[SDLK_w];
+-    current[kX] = keys[SDLK_x];
+-    current[kY] = keys[SDLK_y];
+-    current[kZ] = keys[SDLK_z];
+-
+-    current[k0] = keys[SDLK_0] || keys[SDLK_KP0];
+-    current[k1] = keys[SDLK_1] || keys[SDLK_KP1];
+-    current[k2] = keys[SDLK_2] || keys[SDLK_KP2];
+-    current[k3] = keys[SDLK_3] || keys[SDLK_KP3];
+-    current[k4] = keys[SDLK_4] || keys[SDLK_KP4];
+-    current[k5] = keys[SDLK_5] || keys[SDLK_KP5];
+-    current[k6] = keys[SDLK_6] || keys[SDLK_KP6];
+-    current[k7] = keys[SDLK_7] || keys[SDLK_KP7];
+-    current[k8] = keys[SDLK_8] || keys[SDLK_KP8];
+-    current[k9] = keys[SDLK_9] || keys[SDLK_KP9];
+-
+-    current[kComma] = keys[SDLK_COMMA];
+-    current[kEscape] = keys[SDLK_ESCAPE];
+-    current[kTab] = keys[SDLK_TAB];
+-    current[kShift] = keys[SDLK_CAPSLOCK] || keys[SDLK_LSHIFT] || keys[SDLK_RSHIFT];
+-    current[kCtrl] = keys[SDLK_LCTRL] || keys[SDLK_RCTRL];
+-    current[kAlt] = keys[SDLK_LALT] || keys[SDLK_RALT];
+-    current[kSpace] = keys[SDLK_SPACE];
+-    current[kReturn] = keys[SDLK_RETURN] || keys[SDLK_KP_ENTER];
++    if (kb != 0) {
++        current[kUp] = kb[SDL_SCANCODE_UP];
++        current[kDown] = kb[SDL_SCANCODE_DOWN];
++        current[kLeft] = kb[SDL_SCANCODE_LEFT];
++        current[kRight] = kb[SDL_SCANCODE_RIGHT];
++
++    current[kA] = kb[SDL_SCANCODE_A];
++    current[kB] = kb[SDL_SCANCODE_B];
++    current[kC] = kb[SDL_SCANCODE_C];
++    current[kD] = kb[SDL_SCANCODE_D];
++    current[kE] = kb[SDL_SCANCODE_E];
++    current[kF] = kb[SDL_SCANCODE_F];
++    current[kG] = kb[SDL_SCANCODE_G];
++    current[kH] = kb[SDL_SCANCODE_H];
++    current[kI] = kb[SDL_SCANCODE_I];
++    current[kJ] = kb[SDL_SCANCODE_J];
++    current[kK] = kb[SDL_SCANCODE_K];
++    current[kL] = kb[SDL_SCANCODE_L];
++    current[kM] = kb[SDL_SCANCODE_M];
++    current[kN] = kb[SDL_SCANCODE_N];
++    current[kO] = kb[SDL_SCANCODE_O];
++    current[kP] = kb[SDL_SCANCODE_P];
++    current[kQ] = kb[SDL_SCANCODE_Q];
++    current[kR] = kb[SDL_SCANCODE_R];
++    current[kS] = kb[SDL_SCANCODE_S];
++    current[kT] = kb[SDL_SCANCODE_T];
++    current[kU] = kb[SDL_SCANCODE_U];
++    current[kV] = kb[SDL_SCANCODE_V];
++    current[kW] = kb[SDL_SCANCODE_W];
++    current[kX] = kb[SDL_SCANCODE_X];
++    current[kY] = kb[SDL_SCANCODE_Y];
++    current[kZ] = kb[SDL_SCANCODE_Z];
++
++        current[k0] = kb[SDL_SCANCODE_0] || kb[SDL_SCANCODE_KP_0];
++        current[k1] = kb[SDL_SCANCODE_1] || kb[SDL_SCANCODE_KP_1];
++        current[k2] = kb[SDL_SCANCODE_2] || kb[SDL_SCANCODE_KP_2];
++        current[k3] = kb[SDL_SCANCODE_3] || kb[SDL_SCANCODE_KP_3];
++        current[k4] = kb[SDL_SCANCODE_4] || kb[SDL_SCANCODE_KP_4];
++        current[k5] = kb[SDL_SCANCODE_5] || kb[SDL_SCANCODE_KP_5];
++        current[k6] = kb[SDL_SCANCODE_6] || kb[SDL_SCANCODE_KP_6];
++        current[k7] = kb[SDL_SCANCODE_7] || kb[SDL_SCANCODE_KP_7];
++        current[k8] = kb[SDL_SCANCODE_8] || kb[SDL_SCANCODE_KP_8];
++        current[k9] = kb[SDL_SCANCODE_9] || kb[SDL_SCANCODE_KP_9];
++
++        current[kComma] = kb[SDL_SCANCODE_COMMA];
++        current[kEscape] = kb[SDL_SCANCODE_ESCAPE];
++        current[kTab] = kb[SDL_SCANCODE_TAB];
++        current[kShift] = kb[SDL_SCANCODE_CAPSLOCK] || kb[SDL_SCANCODE_LSHIFT] || kb[SDL_SCANCODE_RSHIFT];
++        current[kCtrl] = kb[SDL_SCANCODE_LCTRL] || kb[SDL_SCANCODE_RCTRL];
++        current[kAlt] = kb[SDL_SCANCODE_LALT] || kb[SDL_SCANCODE_RALT];
++        current[kSpace] = kb[SDL_SCANCODE_SPACE];
++        current[kReturn] = kb[SDL_SCANCODE_RETURN] || kb[SDL_SCANCODE_KP_ENTER];
++
++        /* PC behaviour: the physical Return key also opens the item menu in play (key G on the console build) */
++        if (kb[SDL_SCANCODE_RETURN] || kb[SDL_SCANCODE_KP_ENTER]) {
++            current[kG] = true;
++        }
+ 
+-    current[QUIT] = false;
+-#ifndef __vita__
+-    current[RESIZE] = current[kCtrl] && current[kReturn];
+-#endif
+-    current[QUIT_FORCED] = current[kAlt] && keys[SDLK_F4];
+-
+-    current[kF1] = keys[SDLK_F1];
++        current[QUIT_FORCED] = current[kAlt] && kb[SDL_SCANCODE_F4];
++        current[kF1] = kb[SDL_SCANCODE_F1];
++    }
+ 
+-    if (current[RESIZE]) {
+-        current[kReturn] = false;
++    // keys injected by the port layer (touch controls, gamepad). Same logical keys as the keyboard,
++    // so every virtual button drives exactly the original game function bound to that key.
++    if (virt != 0) {
++        for (int i = 0; i < NB_KEYS; i++) {
++            if (virt[i]) {
++                current[i] = true;
++            }
++        }
+     }
+ 
++    current[QUIT] = false;
+ }
+ 
+ bool Event::isDown(Keys key) {
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/engine/window/Event.h app/src/main/cpp/game/engine/window/Event.h
+--- reference/upstream-src-pristine/engine/window/Event.h	2026-12-19 09:42:27.023206974 +0000
++++ app/src/main/cpp/game/engine/window/Event.h	2026-12-19 09:44:28.216870313 +0000
+@@ -23,7 +23,9 @@
+         Event();
+         ~Event();
+ 
+-        void update(Uint8* keys);
++        /* kb: SDL2 keyboard state (indexed by scancode), may be NULL.
++         * virt: keys injected by the Android port (touch / gamepad), indexed by Keys, may be NULL. */
++        void update(const Uint8* kb, const bool* virt);
+ 
+         bool isDown(Keys key);
+         bool isPushed(Keys key);
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/engine/window/WindowManager.cpp app/src/main/cpp/game/engine/window/WindowManager.cpp
+--- reference/upstream-src-pristine/engine/window/WindowManager.cpp	2026-12-19 09:42:27.023185939 +0000
++++ app/src/main/cpp/game/engine/window/WindowManager.cpp	2026-12-20 07:35:00.483545131 +0000
+@@ -1,289 +1,50 @@
+-#include "WindowManager.h"
+-
+-#ifdef __vita__
+-#include <vitaGL.h>
+-#include <imgui_vita.h>
+-
+-bool autohide = false;
+-bool visible = false;
+-bool fullscreen = false;
+-bool bilinear = true;
+-bool vflux_window = false;
+-bool credits_window = false;
+-bool vflux_enabled = false;
+-float vcolors[3];
+-uint16_t *vindices;
+-float *colors;
+-float *vertices;
+-uint64_t tick;
+-SDL_Shader shader = SDL_SHADER_NONE;
+-
+-void LoadSettings() {
+-    FILE *fp = fopen("ux0:data/znsq/config/imgui.cfg", "rb");
+-    if (fp) {
+-        fseek(fp, 0, SEEK_SET);
+-        fread(&autohide, sizeof(bool), 1, fp);
+-        fread(&fullscreen, sizeof(bool), 1, fp);
+-        fread(&bilinear, sizeof(bool), 1, fp);
+-        fread(&vflux_enabled, sizeof(bool), 1, fp);
+-        fread(&vcolors, 3 * sizeof(float), 1, fp);
+-        fread(&shader, sizeof(SDL_Shader), 1, fp);
+-        fclose(fp);
+-    }
+-}
++/*
+ 
+-void SaveSettings() {
+-    FILE *fp = fopen("ux0:data/znsq/config/imgui.cfg", "wb");
+-    if (fp) {
+-        fseek(fp, 0, SEEK_SET);
+-        fwrite(&autohide, sizeof(bool), 1, fp);
+-        fwrite(&fullscreen, sizeof(bool), 1, fp);
+-        fwrite(&bilinear, sizeof(bool), 1, fp);
+-        fwrite(&vflux_enabled, sizeof(bool), 1, fp);
+-        fwrite(&vcolors, 3 * sizeof(float), 1, fp);
+-        fwrite(&shader, sizeof(SDL_Shader), 1, fp);
+-        fclose(fp);
+-    }
+-}
++    Zelda Navi's Quest
+ 
+-void SetSettings() {
+-    if (fullscreen) {
+-        SDL_SetVideoModeScaling(0, 0, 960, 544);
+-    } else {
+-        int sh = 544;
+-        int sw = (float)320 * ((float)sh / (float)240);
+-        int x = (960 - sw) / 2;
+-        SDL_SetVideoModeScaling(x, 0, sw, sh);
+-    }
+-
+-    SDL_SetVideoModeBilinear(bilinear);
+-    SDL_SetVideoShader(shader);
+-
+-    if (vflux_enabled) {
+-        memcpy(&colors[0], vcolors, sizeof(float) * 3);
+-        memcpy(&colors[4], vcolors, sizeof(float) * 3);
+-        memcpy(&colors[8], vcolors, sizeof(float) * 3);
+-        memcpy(&colors[12], vcolors, sizeof(float) * 3);
+-
+-        float c;
+-        SceDateTime time;
+-        sceRtcGetCurrentClockLocalTime(&time);
+-        if (time.hour < 6)       // Night/Early Morning
+-            c = 0.25f;
+-        else if (time.hour < 10) // Morning/Early Day
+-            c = 0.1f;
+-        else if (time.hour < 15) // Mid day
+-            c = 0.05f;
+-        else if (time.hour < 19) // Late day
+-            c = 0.15f;
+-        else                     // Evening/Night
+-            c = 0.2f;
+-        colors[3] = colors[7] = colors[11] = colors[15] = c;
+-    }
+-}
++    Copyright (C) 2013-2014  Vincent Jouillat
+ 
+-void ImGui_callback() {
+-    ImGui_ImplVitaGL_NewFrame();
++    Please send bugreports with examples or suggestions to www.zeldaroth.fr
+ 
+-    if ((!autohide || visible) && ImGui::BeginMainMenuBar()) {
+-        if (ImGui::BeginMenu("File")) {
+-            if (ImGui::MenuItem("Save config", nullptr, nullptr)) {
+-                SaveSettings();
+-            }
+-            if (ImGui::MenuItem("Reload config", nullptr, nullptr)) {
+-                LoadSettings();
+-            }
+-            ImGui::EndMenu();
+-        }
+-
+-        if (ImGui::BeginMenu("Graphics")) {
+-            if (ImGui::MenuItem("Fullscreen", nullptr, fullscreen)) {
+-                fullscreen = !fullscreen;
+-            }
+-            if (ImGui::MenuItem("Bilinear Filter", nullptr, bilinear)) {
+-                bilinear = !bilinear;
+-            }
+-            if (ImGui::MenuItem("vFlux Config", nullptr, vflux_window)) {
+-                vflux_window = !vflux_window;
+-            }
+-            if (ImGui::BeginMenu("Shaders")) {
+-                if (ImGui::MenuItem("None", nullptr, shader == SDL_SHADER_NONE)) {
+-                    shader = SDL_SHADER_NONE;
+-                }
+-                if (ImGui::MenuItem("Sharp Bilinear", nullptr, shader == SDL_SHADER_SHARP_BILINEAR_SIMPLE)) {
+-                    shader = SDL_SHADER_SHARP_BILINEAR_SIMPLE;
+-                }
+-                if (ImGui::MenuItem("Sharp Bilinear (Scanlines)", nullptr, shader == SDL_SHADER_SHARP_BILINEAR)) {
+-                    shader = SDL_SHADER_SHARP_BILINEAR;
+-                }
+-                if (ImGui::MenuItem("LCD 3x", nullptr, shader == SDL_SHADER_LCD3X)) {
+-                    shader = SDL_SHADER_LCD3X;
+-                }
+-                if (ImGui::MenuItem("xBR x2", nullptr, shader == SDL_SHADER_XBR_2X_FAST)) {
+-                    shader = SDL_SHADER_XBR_2X_FAST;
+-                }
+-                ImGui::EndMenu();
+-            }
+-            ImGui::EndMenu();
+-        }
+-
+-        if (ImGui::BeginMenu("Options")) {
+-            if (ImGui::MenuItem("Auto-hide menu bar", nullptr, autohide)) {
+-                autohide = !autohide;
+-            }
+-            ImGui::EndMenu();
+-        }
+-
+-        if (ImGui::BeginMenu("Info")) {
+-            if (ImGui::MenuItem("Credits", nullptr, credits_window)) {
+-                credits_window = !credits_window;
+-            }
+-            ImGui::EndMenu();
+-        }
+-
+-        if (vflux_window) {
+-            ImGui::Begin("vFlux Configuration", &vflux_window);
+-            ImGui::ColorPicker3("Filter Color", vcolors);
+-            ImGui::Checkbox("Enable vFlux", &vflux_enabled);
+-            ImGui::End();
+-        }
+-
+-        if (credits_window) {
+-            ImGui::Begin("Credits", &credits_window);
+-            ImGui::TextColored(ImVec4(255, 255, 0, 255), "Zelda: Navi's Quest v1.1.2");
+-            ImGui::Text("Game Creator: Vincent Jouillat");
+-            ImGui::Text("Port Author: usineur");
+-            ImGui::Separator();
+-            ImGui::TextColored(ImVec4(255, 255, 0, 255), "Special thanks to:");
+-            ImGui::Text("Rinnegatamante: SDL 1.2 and imgui Vita ports");
+-            ImGui::End();
+-        }
++    Android port (The Soim): display and input go through the port layer (see port/).
+ 
+-        ImGui::SameLine();
+-        ImGui::SetCursorPosX(870);
++*/
+ 
+-        ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
+-        ImGui::EndMainMenuBar();
+-    }
+-
+-    SetSettings();
+-
+-    if (vflux_enabled) {
+-        glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+-        glEnableClientState(GL_COLOR_ARRAY);
+-        glEnableClientState(GL_VERTEX_ARRAY);
+-        vglIndexPointerMapped(vindices);
+-        vglVertexPointerMapped(vertices);
+-        vglColorPointerMapped(GL_FLOAT, colors);
+-        vglDrawObjects(GL_TRIANGLE_FAN, 4, true);
+-        glDisableClientState(GL_COLOR_ARRAY);
+-        glDisableClientState(GL_VERTEX_ARRAY);
+-    }
+-
+-    ImGui::Render();
+-    ImGui_ImplVitaGL_RenderDrawData(ImGui::GetDrawData());
++#include "WindowManager.h"
+ 
+-    SceTouchData touch;
+-    sceTouchPeek(SCE_TOUCH_PORT_FRONT, &touch, 1);
+-    uint64_t delta_touch = sceKernelGetProcessTimeWide() - tick;
+-    if (touch.reportNum > 0) {
+-        visible = true;
+-        ImGui::GetIO().MouseDrawCursor = true;
+-        tick = sceKernelGetProcessTimeWide();
+-    } else if (delta_touch > 3000000) {
+-        visible = false;
+-        ImGui::GetIO().MouseDrawCursor = false;
+-    }
+-}
+-#endif
++#include "Port.h"
+ 
+ WindowManager WindowManager::instance=WindowManager();
+ 
+-WindowManager::WindowManager() : isFullScreen(FULLSCREEN), event(0), window(0), windowTmp(0), open(false) {
++WindowManager::WindowManager() : name(""), event(0), windowTmp(0), lastAnimTime(0), open(false) {
+ }
+ 
+ WindowManager::~WindowManager() {
+-    delete event;
+ }
+ 
+ WindowManager* WindowManager::getInstance() {
+     return &instance;
+ }
+ 
+-int WindowManager::createWindow(string title, string iconName) {
+-    if (window == 0) {
+-        if(SDL_Init(SDL_INIT_VIDEO) == -1) {
+-            printf("Could not load SDL : %s\n", SDL_GetError());
+-            return -1;
+-        }
+-#ifdef __vita__
+-        SDL_InitSubSystem(SDL_INIT_JOYSTICK);
+-        joystick = SDL_JoystickOpen(0);
+-
+-        sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
+-        sceTouchSetSamplingState(SCE_TOUCH_PORT_FRONT, SCE_TOUCH_SAMPLING_STATE_START);
+-#endif
+-        atexit(SDL_Quit);
+-
+-#ifndef __vita__
+-        SDL_WM_SetCaption(title.c_str(), NULL);
+-        SDL_Surface* icon = SDL_LoadBMP(iconName.c_str());
+-        SDL_SetColorKey(icon, SDL_SRCCOLORKEY, SDL_MapRGB(icon->format,0,0,0));
+-        SDL_WM_SetIcon(icon, NULL);
+-
+-        SDL_ShowCursor(isFullScreen ? SDL_DISABLE : SDL_ENABLE);
+-#else
+-        SDL_ShowCursor(SDL_DISABLE);
+-#endif
+-
+-#ifdef __vita__
+-        window = SDL_SetVideoMode(320, 240, 16, SDL_HWSURFACE|SDL_DOUBLEBUF);
+-
+-        vindices = (uint16_t*)malloc(sizeof(uint16_t) * 4);
+-        colors = (float*)malloc(sizeof(float) * 4 * 4);
+-        vertices = (float*)malloc(sizeof(float) * 3 * 4);
+-
+-        LoadSettings();
+-        SetSettings();
+-
+-        vertices[0] =   0.0f;
+-        vertices[1] =   0.0f;
+-        vertices[2] =   0.0f;
+-        vertices[3] = 960.0f;
+-        vertices[4] =   0.0f;
+-        vertices[5] =   0.0f;
+-        vertices[6] = 960.0f;
+-        vertices[7] = 544.0f;
+-        vertices[8] =   0.0f;
+-        vertices[9] =   0.0f;
+-        vertices[10]= 544.0f;
+-        vertices[11]=   0.0f;
+-        vindices[0] = 0;
+-        vindices[1] = 1;
+-        vindices[2] = 2;
+-        vindices[3] = 3;
+-
+-        ImGui::CreateContext();
+-        ImGui_ImplVitaGL_Init();
+-        ImGui_ImplVitaGL_TouchUsage(true);
+-        ImGui_ImplVitaGL_MouseStickUsage(false);
+-        ImGui_ImplVitaGL_UseIndirectFrontTouch(true);
+-        ImGui::StyleColorsDark();
+-        ImGui::GetIO().MouseDrawCursor = false;
+-        ImGui::GetIO().IniFilename = "ux0:data/znsq/config/imgui.ini";
+-
+-        SDL_SetVideoCallback(ImGui_callback);
+-#else
+-        window = SDL_SetVideoMode(640, 480, 32, isFullScreen ? SDL_HWSURFACE|SDL_DOUBLEBUF|SDL_FULLSCREEN : SDL_HWSURFACE|SDL_DOUBLEBUF);
+-#endif
+-        windowTmp = SDL_CreateRGBSurface(SDL_HWSURFACE, 640, 480, 32, 0, 0, 0, 0);
+-
+-        //if (isFullScreen) SDL_Delay(2000); // wait the window is displayed
+-
+-        event = new Event();
+-        lastAnimTime = SDL_GetTicks();
+-        open = true;
++int WindowManager::createWindow(string title, string icon) {
++    if (icon.size() == 0); // the window icon is the application icon on Android
++
++    name = title;
++
++    if (!Port::init(title.c_str())) {
++        return -1;
+     }
++
++    // the game draws in the top-left 320x240 area of this surface (as in the original engine)
++    windowTmp = SDL_CreateRGBSurface(SDL_HWSURFACE, 640, 480, 32, 0, 0, 0, 0);
++    if (windowTmp == 0) {
++        return -1;
++    }
++
++    event = new Event();
++
++    lastAnimTime = SDL_GetTicks();
++    open = true;
+     return 0;
+ }
+ 
+@@ -291,80 +52,12 @@
+     return open;
+ }
+ 
+-#ifdef __vita__
+-int WindowManager::button(int buttonId) {
+-    return SDL_JoystickGetButton(joystick, buttonId);
+-}
+-int WindowManager::stick(int stickId, int direction) {
+-    int axis;
+-    int axisValue;
+-    if (stickId == LSTICK && (direction == STICK_LEFT || direction == STICK_RIGHT)) axis = 0; // Left stick, horizontal axis
+-    if (stickId == LSTICK && (direction == STICK_UP || direction == STICK_DOWN)) axis = 1; // Left stick, vertical axis
+-    if (stickId == RSTICK && (direction == STICK_LEFT || direction == STICK_RIGHT)) axis = 2; // Right stick, horizontal axis
+-    if (stickId == RSTICK && (direction == STICK_UP || direction == STICK_DOWN)) axis = 3; // Right stick, vertical axis
+-
+-    axisValue = SDL_JoystickGetAxis(joystick, axis); // range is -32768 to 32767
+-    return ((axisValue < -16384 && direction == STICK_LEFT)
+-      || (axisValue > 16384 && direction == STICK_RIGHT)
+-      || (axisValue < -16384 && direction == STICK_UP)
+-      || (axisValue > 16384 && direction == STICK_DOWN));
+-}
+-#endif
+-
+ Event* WindowManager::getEvent() {
+-
+-
+-    Uint8* keys = SDL_GetKeyState(NULL);
+-
+-#ifdef __vita__
+-    int ctrl = button(BTN_LTRIGGER);
+-    int lup = stick(LSTICK, STICK_UP);
+-    int ldown = stick(LSTICK, STICK_DOWN);
+-    int lleft = stick(LSTICK, STICK_LEFT);
+-    int lright = stick(LSTICK, STICK_RIGHT);
+-    int rup = stick(RSTICK, STICK_UP);
+-    int rdown = stick(RSTICK, STICK_DOWN);
+-    int rleft = stick(RSTICK, STICK_LEFT);
+-    int rright = stick(RSTICK, STICK_RIGHT);
+-    int navi = ctrl | rup | rdown | rleft | rright;
+-
+-    keys[SDLK_UP] = (!navi & lup) | rup;
+-    keys[SDLK_DOWN] = (!navi & ldown) | rdown;
+-    keys[SDLK_LEFT] = (!navi & lleft) | rleft;
+-    keys[SDLK_RIGHT] = (!navi & lright) | rright;
+-    keys[SDLK_z] = button(BTN_SQUARE); // Hit
+-    keys[SDLK_x] = button(BTN_TRIANGLE); // Action
+-    keys[SDLK_c] = button(BTN_CROSS); // Carry
+-    keys[SDLK_SPACE] = button(BTN_CIRCLE); // Talk / Read
+-    keys[SDLK_LCTRL] = navi; // Hi Navi
+-    keys[SDLK_i] = button(BTN_LEFT); // Troc items
+-    keys[SDLK_p] = button(BTN_UP); // Map
+-    keys[SDLK_o] = button(BTN_DOWN); // Oni Link Transformation
+-    keys[SDLK_v] = ctrl & button(BTN_CIRCLE);
+-    keys[SDLK_LSHIFT] = button(BTN_RTRIGGER); // Run
+-    keys[SDLK_g] = !navi & button(BTN_RIGHT); // Open item menu
+-    keys[SDLK_RETURN] = !navi & button(BTN_CROSS); // Confirm / Pass text
+-    keys[SDLK_ESCAPE] = button(BTN_START); // Escape game
+-    keys[SDLK_F1] = button(BTN_SELECT); // Help
+-#endif
+-
+-    event->update(keys);
+-
+-    if (event->isPushed(RESIZE)) {
+-        isFullScreen = ! isFullScreen;
+-
+-        isFullScreen ? SDL_ShowCursor(SDL_DISABLE) : SDL_ShowCursor(SDL_ENABLE);
+-        window = SDL_SetVideoMode(640, 480, 32, isFullScreen ? SDL_HWSURFACE|SDL_DOUBLEBUF|SDL_FULLSCREEN : SDL_HWSURFACE|SDL_DOUBLEBUF);
+-
+-    }
+-
+-    SDL_Event sdlEvent;
+-    while (SDL_PollEvent(&sdlEvent)) {
+-        switch (sdlEvent.type) {
+-            case SDL_QUIT : event->setEvent(QUIT, true); break;
+-        }
++    bool quit = false;
++    Port::pollInput(event, &quit);
++    if (quit) {
++        event->setEvent(QUIT, true);
+     }
+-
+     return event;
+ }
+ 
+@@ -373,16 +66,7 @@
+ }
+ 
+ void WindowManager::display() {
+-
+-#ifdef __vita__
+-    SDL_BlitSurface(windowTmp, NULL, window, NULL);
+-#else
+-    SDL_Surface* tmp = zoomSurface(windowTmp, 2, 2, 0);
+-    SDL_BlitSurface(tmp, NULL, window, NULL);
+-    SDL_FreeSurface(tmp);
+-#endif
+-
+-    SDL_Flip(window);
++    Port::present(windowTmp);
+ 
+     if (SDL_GetTicks() < lastAnimTime + (1000 / 60)) SDL_Delay(lastAnimTime + (1000 / 60) - SDL_GetTicks());
+     lastAnimTime = SDL_GetTicks();
+@@ -408,7 +92,7 @@
+ 
+ void WindowManager::exit() {
+     SDL_FreeSurface(windowTmp);
+-
+-    SDL_ShowCursor(SDL_ENABLE);
++    windowTmp = 0;
++    Port::shutdown();
+     SDL_Quit();
+ }
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/engine/window/WindowManager.h app/src/main/cpp/game/engine/window/WindowManager.h
+--- reference/upstream-src-pristine/engine/window/WindowManager.h	2026-12-19 09:42:27.023199454 +0000
++++ app/src/main/cpp/game/engine/window/WindowManager.h	2026-12-20 07:35:00.483405496 +0000
+@@ -6,6 +6,8 @@
+ 
+     Please send bugreports with examples or suggestions to www.zeldaroth.fr
+ 
++    Android port (The Soim): display and input go through the port layer (see port/).
++
+ */
+ 
+ #ifndef __WINDOWMANAGER_H__
+@@ -13,34 +15,12 @@
+ 
+ #include <SDL/SDL.h>
+ #include <SDL/SDL_image.h>
+-#include <SDL/SDL_rotozoom.h>
+ 
+ #include "../common/Common.h"
+ #include "Event.h"
+ 
+ #include "../resources/WImage.h"
+ 
+-#ifdef __vita__
+-#define BTN_TRIANGLE 0
+-#define BTN_CIRCLE 1
+-#define BTN_CROSS 2
+-#define BTN_SQUARE 3
+-#define BTN_LTRIGGER 4
+-#define BTN_RTRIGGER 5
+-#define BTN_DOWN 6
+-#define BTN_LEFT 7
+-#define BTN_UP 8
+-#define BTN_RIGHT 9
+-#define BTN_SELECT 10
+-#define BTN_START 11
+-#define LSTICK 0
+-#define RSTICK 1
+-#define STICK_UP 0
+-#define STICK_DOWN 1
+-#define STICK_LEFT 2
+-#define STICK_RIGHT 3
+-#endif
+-
+ class WindowManager {
+     public :
+         static WindowManager* getInstance();
+@@ -60,21 +40,13 @@
+         ~WindowManager();
+         static WindowManager instance;
+ 
+-        bool isFullScreen;
+         string name;
+         Event* event;
+ 
+-        SDL_Surface* window;
+         SDL_Surface* windowTmp;
+ 
+         Uint32 lastAnimTime;
+         bool open;
+-
+-#ifdef __vita__
+-        SDL_Joystick* joystick;
+-        int button(int buttonId);
+-        int stick(int stickId, int direction);
+-#endif
+ };
+ 
+ #endif  // WindowManager.h
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/game/MainController.cpp app/src/main/cpp/game/game/MainController.cpp
+--- reference/upstream-src-pristine/game/MainController.cpp	2026-12-19 09:42:27.023607048 +0000
++++ app/src/main/cpp/game/game/MainController.cpp	2026-12-19 16:59:03.269778616 +0000
+@@ -107,6 +107,10 @@
+     transition.start();
+ }
+ 
++MainStep MainController::getStep() {
++    return step;
++}
++
+ MenuController* MainController::getMenuController() {
+     return menu;
+ }
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/game/MainController.h app/src/main/cpp/game/game/MainController.h
+--- reference/upstream-src-pristine/game/MainController.h	2026-12-19 09:42:27.023619132 +0000
++++ app/src/main/cpp/game/game/MainController.h	2026-12-19 16:59:03.269681880 +0000
+@@ -36,6 +36,8 @@
+ 
+         void setInternalStep(MainStep newStep); // set step without transition
+ 
++        MainStep getStep();
++
+         MenuController* getMenuController();
+         GameController* getGameController();
+         OpeningController* getOpeningController();
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/game/content/link/Link.cpp app/src/main/cpp/game/game/content/link/Link.cpp
+--- reference/upstream-src-pristine/game/content/link/Link.cpp	2026-12-19 09:42:27.025359099 +0000
++++ app/src/main/cpp/game/game/content/link/Link.cpp	2026-12-20 07:37:03.826442204 +0000
+@@ -478,7 +478,7 @@
+     }
+ 
+     // hit
+-    if (status->getVirtualLife() > 0 && epee > 0) {
++    if (status->getVirtualLife() > 0 && epee != 0) {
+         bool hit = epee->hit(x, y, direction, animation, anim, charge, getForce());
+         if (hit && charge) {
+             charge = 0;
+@@ -984,11 +984,11 @@
+         }
+     }
+ 
+-    if (status->getVirtualLife() > 0 && direction == N && bouclier > 0 && animation != HIT_EPEE && !charge && status->isVisible() && !lapin) {
++    if (status->getVirtualLife() > 0 && direction == N && bouclier != 0 && animation != HIT_EPEE && !charge && status->isVisible() && !lapin) {
+         bouclier->draw(dstX2, dstY, direction, animation, anim, 0);
+     }
+ 
+-    if (status->getVirtualLife() > 0 && epee > 0 && animation == SPIN_EPEE && status->isVisible()) {
++    if (status->getVirtualLife() > 0 && epee != 0 && animation == SPIN_EPEE && status->isVisible()) {
+         if ((direction == N && anim >= 9 && anim <= 12)
+             || (direction == S && anim >= 5 && anim <= 17)
+             || (direction == W && anim >= 13 && anim <= 16)
+@@ -1053,11 +1053,11 @@
+         }
+     }
+ 
+-    if (status->getVirtualLife() > 0 && (direction != N || animation == HIT_EPEE || charge) && bouclier > 0 && status->isVisible() && !lapin) {
++    if (status->getVirtualLife() > 0 && (direction != N || animation == HIT_EPEE || charge) && bouclier != 0 && status->isVisible() && !lapin) {
+         bouclier->draw(dstX2, dstY, direction, animation, anim, charge);
+     }
+ 
+-    if (status->getVirtualLife() > 0 && epee > 0 && status->isVisible()) {
++    if (status->getVirtualLife() > 0 && epee != 0 && status->isVisible()) {
+         if (animation != SPIN_EPEE || !(
+             (direction == N && anim >= 9 && anim <= 12)
+             || (direction == S && anim >= 5 && anim <= 17)
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/game/game/GameController.cpp app/src/main/cpp/game/game/game/GameController.cpp
+--- reference/upstream-src-pristine/game/game/GameController.cpp	2026-12-19 09:42:27.027100665 +0000
++++ app/src/main/cpp/game/game/game/GameController.cpp	2026-12-19 16:59:03.270075434 +0000
+@@ -97,6 +97,10 @@
+     }
+ }
+ 
++GameStep GameController::getStep() {
++    return step;
++}
++
+ void GameController::setSave(Save* sv) {
+     save = sv;
+     timeOffset = save->getTime();
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/game/game/GameController.h app/src/main/cpp/game/game/game/GameController.h
+--- reference/upstream-src-pristine/game/game/GameController.h	2026-12-19 09:42:27.027114491 +0000
++++ app/src/main/cpp/game/game/game/GameController.h	2026-12-19 16:59:03.269932540 +0000
+@@ -47,6 +47,7 @@
+         void saveData(bool endGame = false);
+ 
+         void setStep(GameStep newStep);
++        GameStep getStep();
+ 
+         SceneController* getSceneController();
+         GameMenuController* getGameMenuController();
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/game/game/scene/Scene.cpp app/src/main/cpp/game/game/game/scene/Scene.cpp
+--- reference/upstream-src-pristine/game/game/scene/Scene.cpp	2026-12-19 09:42:27.027384896 +0000
++++ app/src/main/cpp/game/game/game/scene/Scene.cpp	2026-12-19 16:59:03.269524543 +0000
+@@ -120,11 +120,7 @@
+                 break;
+             }
+ 
+-#ifdef __vita__
+             if (link->getStatus()->getVirtualLife() > 0 && action->isAction(MENU_ITEMS)) {
+-#else
+-            if (link->getStatus()->getVirtualLife() > 0 && action->isAction(ENTER)) {
+-#endif
+                 MainController::getInstance()->getGameController()->setStep(GAME_MENU);
+                 return;
+             }
+diff -ruN '--exclude=*.orig' reference/upstream-src-pristine/main.cpp app/src/main/cpp/game/main.cpp
+--- reference/upstream-src-pristine/main.cpp	2026-12-19 09:42:27.023230983 +0000
++++ app/src/main/cpp/game/main.cpp	2026-12-20 07:35:00.483676251 +0000
+@@ -21,23 +21,7 @@
+ 
+ #include "game/content/helper/ItemHelper.h"
+ 
+-#ifdef __vita__
+-#include <psp2/power.h>
+-#include <psp2/kernel/processmgr.h>
+-#include <psp2/io/fcntl.h>
+-#include <psp2/io/stat.h>
+-int _newlib_heap_size_user = 192 * 1024 * 1024;
+-#endif
+-
+ int main(int argc, char** argv) {
+-#ifdef __vita__
+-    sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DISABLE_AUTO_SUSPEND);
+-    scePowerSetArmClockFrequency(444);
+-
+-    sceIoMkdir("ux0:data/znsq", 0777);
+-    sceIoMkdir("ux0:data/znsq/config", 0777);
+-    sceIoMkdir("ux0:data/znsq/saves", 0777);
+-#endif
+     if (argc && argv); //pour éviter un warning.....
+ 
+     std::srand(std::time(NULL));

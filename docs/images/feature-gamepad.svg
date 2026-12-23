@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="150" viewBox="0 0 220 150" role="img" aria-label="Gamepad support">
+  <rect x="10" y="10" width="200" height="130" rx="18" fill="#0d2417" stroke="#f5c542" stroke-width="2"/>
+  <path d="M62 58 h96 a22 22 0 0 1 21 26 l-4 22 a16 16 0 0 1 -27 7 l-10 -10 H82 l-10 10 a16 16 0 0 1 -27 -7 l-4 -22 a22 22 0 0 1 21 -26z" fill="#82eb5f"/>
+  <circle cx="82" cy="78" r="6" fill="#0d2417"/><circle cx="140" cy="72" r="5" fill="#f5c542"/><circle cx="154" cy="84" r="5" fill="#f5c542"/>
+  <text x="110" y="126" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Gamepad Support</text>
+</svg>

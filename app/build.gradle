@@ -1,0 +1,103 @@
+plugins {
+    id 'com.android.application'
+}
+
+def appVersionName = "1.0.0"
+
+android {
+    namespace "thesoim.zelda.navis.quest"
+    compileSdk 34
+    ndkVersion "26.3.11579264"
+
+    defaultConfig {
+        applicationId "thesoim.zelda.navis.quest"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName appVersionName
+
+        ndk {
+            // ARM64 + ARM32 (the engine is plain C++ / SDL2, both are supported)
+            abiFilters "arm64-v8a", "armeabi-v7a"
+        }
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_static", "-DANDROID_ARM_NEON=TRUE"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
+    sourceSets {
+        main {
+            // the second folder holds the generated assets_manifest.txt (see generateAssetsManifest)
+            assets.srcDirs = ['src/main/assets', "$buildDir/generated/assets"]
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // signed with the automatically generated debug key so that assembleRelease is installable;
+            // use your own keystore before publishing
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+}
+
+// The game reads its files with plain C++ streams, so the assets are extracted on first launch.
+// This manifest (list of files + a content stamp) tells the native code what to extract and when
+// the extracted copy is outdated.
+tasks.register('generateAssetsManifest') {
+    def assetsRoot = file('src/main/assets')
+    def outDir = new File(buildDir, 'generated/assets')
+    inputs.dir(assetsRoot)
+    outputs.dir(outDir)
+    doLast {
+        def files = []
+        ['data', 'port'].each { d ->
+            fileTree(dir: new File(assetsRoot, d)).visit { f ->
+                if (!f.isDirectory()) {
+                    files << (d + '/' + f.relativePath.pathString)
+                }
+            }
+        }
+        files.sort()
+        def md = java.security.MessageDigest.getInstance('SHA-1')
+        files.each { rel ->
+            md.update(rel.getBytes('UTF-8'))
+            new File(assetsRoot, rel).withInputStream { is ->
+                byte[] buf = new byte[65536]
+                int n
+                while ((n = is.read(buf)) > 0) {
+                    md.update(buf, 0, n)
+                }
+            }
+        }
+        def stamp = appVersionName + '-' + md.digest().encodeHex().toString().take(16)
+        outDir.mkdirs()
+        new File(outDir, 'assets_manifest.txt').text = stamp + '\n' + files.join('\n') + '\n'
+    }
+}
+preBuild.dependsOn generateAssetsManifest

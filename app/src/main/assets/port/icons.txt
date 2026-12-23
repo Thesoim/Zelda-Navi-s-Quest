@@ -1,0 +1,16 @@
+sword
+item
+carry
+talk
+run
+heal
+attack
+defense
+ulti
+menu
+map
+barter
+oni
+help
+pause
+navi
