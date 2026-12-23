@@ -23,11 +23,30 @@ Zelda Navi's Quest is a complete fan made adventure built on the original C++ en
 
 The experience stays faithful to the classic 4:3 picture The game world is centered on modern landscape screens with the sides reserved for touch controls Notch safe areas are respected and the display filter offers a sharp mode by default with an optional pixel perfect mode
 
+## Languages and Technologies
+
+<div align="center">
+<img src="https://img.shields.io/badge/C%2B%2B-Original%20Game%20Engine-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C plus plus">
+<img src="https://img.shields.io/badge/Java-Android%20Layer%20%7C%20SDL%20Activity-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java">
+<img src="https://img.shields.io/badge/C-SDL%20Compatibility%20Layer-555555?style=for-the-badge&logo=c&logoColor=white" alt="C">
+<img src="https://img.shields.io/badge/Python-Tools%20%7C%20Arabic%20Text%20Generator-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+<img src="https://img.shields.io/badge/CMake-Native%20Build-064F8C?style=for-the-badge&logo=cmake&logoColor=white" alt="CMake">
+<img src="https://img.shields.io/badge/Gradle-Android%20Build-02303A?style=for-the-badge&logo=gradle&logoColor=white" alt="Gradle">
+<img src="https://img.shields.io/badge/SDL2-2.32.10%20%7C%20Image%20%7C%20Mixer-0d2417?style=for-the-badge" alt="SDL2">
+<img src="https://img.shields.io/badge/Shell-Test%20Scripts-4EAA25?style=for-the-badge&logo=gnu-bash&logoColor=white" alt="Shell">
+</div>
+
+C++ powers the complete original game including the engine renderer audio scenes enemies items and the SDL 1.2 to SDL2 compatibility layer Java runs the Android activity and SDL host on the platform side C supports the low level SDL headers and vendored components Python drives the offline tools for Arabic text generation font rasterization and port asset preparation CMake builds every native library with the NDK Gradle assembles the APK and generates the assets manifest and Shell scripts run the headless Linux test harness
+
 ## Screenshots
 
 <div align="center">
 <img src="docs/images/screenshot-title.png" width="440" alt="Title artwork from the game">
 <img src="docs/images/screenshot-ending.png" width="440" alt="Ending artwork from the game">
+<br>
+<img src="docs/images/screenshot-intro-castle.png" width="300" alt="Intro cutscene at the castle">
+<img src="docs/images/screenshot-intro-tavern.png" width="300" alt="Intro cutscene in the tavern">
+<img src="docs/images/screenshot-intro-beach.png" width="300" alt="Intro cutscene on the beach">
 </div>
 
 ## Features
